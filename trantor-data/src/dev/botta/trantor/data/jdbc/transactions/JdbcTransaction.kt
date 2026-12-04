@@ -5,18 +5,13 @@ import java.sql.*
 import java.util.*
 
 /**
- * A transaction on one JDBC connection, as `JdbcTransactionManager` hands them out. One begun while another is in
- * course is a savepoint of it, and only the outermost one commits.
+ * A transaction on one JDBC connection. One begun while another is in course is a savepoint of it, and only the
+ * outermost one commits.
  *
- * **What waits for the end runs once the transaction is over**: after the commit or the rollback, with the
- * transaction closed and its connection given back, so there is no transaction in course while it runs. A job it
- * dispatches leaves right away, an event it publishes is handled right away, and what it writes goes in a
- * transaction of its own. While this one was still the current transaction, a job or an event dispatched there
- * waited for a commit that had already happened, on the very list being run.
- *
- * Every action runs even when one before it throws, so a failure does not lose the jobs, the events or the cache
- * cleanup that come after it. The first failure is thrown once all of them ran, with the others as suppressed,
- * and by then the transaction is already committed or rolled back.
+ * **What waits for the end runs once the transaction is over**, closed and with its connection given back: a job
+ * dispatched there leaves right away, an event published there is handled right away, and what it writes goes in a
+ * transaction of its own. Every action runs even when one before it throws; the first failure is thrown once all
+ * of them ran, with the others as suppressed.
  */
 class JdbcTransaction(val connection: Connection, private val onClose: () -> Unit): Transaction {
     private val afterCommitActions = mutableListOf<() -> Unit>()

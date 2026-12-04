@@ -143,7 +143,6 @@ class JdbcTransactionAfterCommitTest {
         override fun on(event: Event) {}
     }
 
-    // Whether the connection had committed when each message was put on the queue
     private inner class RecordingQueue: MessageQueue {
         override val name = "receipts"
         override val system = "test_queue"
