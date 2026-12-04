@@ -4,6 +4,20 @@ import dev.botta.trantor.core.tx.Transaction
 import java.sql.*
 import java.util.*
 
+/**
+ * A transaction on one JDBC connection, as `JdbcTransactionManager` hands them out. One begun while another is in
+ * course is a savepoint of it, and only the outermost one commits.
+ *
+ * **What waits for the end runs once the transaction is over**: after the commit or the rollback, with the
+ * transaction closed and its connection given back, so there is no transaction in course while it runs. A job it
+ * dispatches leaves right away, an event it publishes is handled right away, and what it writes goes in a
+ * transaction of its own. While this one was still the current transaction, a job or an event dispatched there
+ * waited for a commit that had already happened, on the very list being run.
+ *
+ * Every action runs even when one before it throws, so a failure does not lose the jobs, the events or the cache
+ * cleanup that come after it. The first failure is thrown once all of them ran, with the others as suppressed,
+ * and by then the transaction is already committed or rolled back.
+ */
 class JdbcTransaction(val connection: Connection, private val onClose: () -> Unit): Transaction {
     private val afterCommitActions = mutableListOf<() -> Unit>()
     private val afterRollbackActions = mutableListOf<() -> Unit>()
@@ -30,11 +44,11 @@ class JdbcTransaction(val connection: Connection, private val onClose: () -> Uni
 
         try {
             connection.commit()
-            afterCommitActions.forEach { it() }
         } finally {
             connection.autoCommit = true
             setClosed()
         }
+        runAll(afterCommitActions)
     }
 
     private fun commitNested() {
@@ -53,11 +67,11 @@ class JdbcTransaction(val connection: Connection, private val onClose: () -> Uni
         }
         try {
             connection.rollback()
-            afterRollbackActions.forEach { it() }
         } finally {
             connection.autoCommit = true
             setClosed()
         }
+        runAll(afterRollbackActions)
     }
 
     override fun afterComplete(action: () -> Unit) {
@@ -83,6 +97,18 @@ class JdbcTransaction(val connection: Connection, private val onClose: () -> Uni
     private fun setClosed() {
         isClosed = true
         onClose()
+    }
+
+    private fun runAll(actions: List<() -> Unit>) {
+        var failure: Throwable? = null
+        for (action in actions) {
+            try {
+                action()
+            } catch (e: Throwable) {
+                if (failure == null) failure = e else failure.addSuppressed(e)
+            }
+        }
+        if (failure != null) throw failure
     }
 
     override fun close() {
