@@ -7,7 +7,6 @@ dependencies {
     api("com.github.kagkarlsson:db-scheduler")
     implementation("com.github.ben-manes.caffeine:caffeine")
     implementation("org.hibernate.validator:hibernate-validator")
-    testImplementation("com.h2database:h2:2.4.240")
     testImplementation("io.opentelemetry:opentelemetry-sdk-testing")
 }
 
