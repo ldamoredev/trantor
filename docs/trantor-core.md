@@ -223,7 +223,8 @@ in its docs.
   websockets; `NullBroadcaster` is the one for applications that do not broadcast.
 - **Scheduling**: `Scheduler` and `ScheduledJob` over db-scheduler, with `NullScheduler` as the default. A
   `ScheduledJob` declares its `schedule` with db-scheduler types (`Schedules.daily(...)`, `FixedDelay.ofMinutes(...)`),
-  which is why `trantor-core` exposes db-scheduler to the application.
+  which is why `trantor-core` exposes db-scheduler to the application. When the application stops, `DefaultScheduler`
+  waits up to 30 seconds for the jobs in progress and then interrupts them.
 - **Validation**: `ValidationMiddleware` runs Jakarta Bean Validation on a request before its handler,
   raising `ValidationError`. Besides the standard constraints, `trantor-primitives` has `@NullOrNotBlank` for
   the fields of a partial update, where null means "leave it as it is" and `@NotBlank` would refuse it. It
