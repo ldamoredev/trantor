@@ -10,15 +10,6 @@ import javax.sql.DataSource
 import com.github.kagkarlsson.scheduler.Scheduler as DbScheduler
 import com.github.kagkarlsson.scheduler.serializer.GsonSerializer as SchedulerGsonSerializer
 
-/**
- * A [Scheduler] on db-scheduler, which keeps the jobs in the `scheduled_tasks` table of [dataSource], so that only one
- * instance of the application runs each of them at a time.
- *
- * [stop] starts no more jobs and waits up to [shutdownMaxWait] for the ones in progress. Then it interrupts them, and
- * waits as much again for them to end. Whether it finished or was interrupted, a job that ends before the process does
- * is released for its next run. One that is cut with the process stays taken until db-scheduler gives it up as dead,
- * about 30 minutes later. The `timeoutSeconds` of [stop] is not used: db-scheduler takes its wait when it is built.
- */
 class DefaultScheduler(
     private val dataSource: DataSource,
     private val jsonSerializer: JsonSerializer,

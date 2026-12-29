@@ -111,7 +111,6 @@ class DefaultSchedulerTest {
 
     private fun execute(sql: String) = database.connection.use { it.createStatement().execute(sql) }
 
-    /** Runs as soon as the scheduler starts, and does not end until it is told to or interrupted. */
     private class BlockingJob: ScheduledJob {
         private val started = CountDownLatch(1)
         private val released = CountDownLatch(1)
@@ -137,6 +136,5 @@ class DefaultSchedulerTest {
         fun finish() = released.countDown()
     }
 
-    // Kept in memory until SHUTDOWN, and not until its last connection closes
     private val database = JdbcDataSource().apply { setURL("jdbc:h2:mem:scheduler;DB_CLOSE_DELAY=-1") }
 }
