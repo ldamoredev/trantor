@@ -2,15 +2,6 @@
 
 All notable changes to Trantor. Versions before 0.9.0 are in the git history.
 
-## [Unreleased]
-
-### Fixed
-
-- **trantor-core:** `DefaultScheduler` stops with the application. Its `stop` always failed with
-  `UninitializedPropertyAccessException`, which the host logged, so the scheduler went on until the process ended. A job
-  cut there stayed taken, and no instance ran it again until db-scheduler gave it up as dead, about 30 minutes later.
-  It now waits up to 30 seconds for the jobs in progress, interrupts the ones still running and releases them.
-
 ## [0.13.0] - 2026-12-21
 
 ### Breaking

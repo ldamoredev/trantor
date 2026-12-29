@@ -5,16 +5,11 @@ import dev.botta.trantor.primitives.logging.getLogger
 import dev.botta.trantor.primitives.serialization.JsonSerializer
 import dev.botta.trantor.serialization.gson.GsonSerializer
 import org.slf4j.MDC
-import java.time.Duration
 import javax.sql.DataSource
 import com.github.kagkarlsson.scheduler.Scheduler as DbScheduler
 import com.github.kagkarlsson.scheduler.serializer.GsonSerializer as SchedulerGsonSerializer
 
-class DefaultScheduler(
-    private val dataSource: DataSource,
-    private val jsonSerializer: JsonSerializer,
-    private val shutdownMaxWait: Duration = Duration.ofSeconds(30),
-): Scheduler {
+class DefaultScheduler(private val dataSource: DataSource, private val jsonSerializer: JsonSerializer): Scheduler {
     private val logger = getLogger()
     @Volatile
     private lateinit var scheduler: DbScheduler
@@ -39,7 +34,6 @@ class DefaultScheduler(
             .create(dataSource)
             .serializer(if (gson == null) SchedulerGsonSerializer() else SchedulerGsonSerializer(gson))
             .startTasks(tasks)
-            .shutdownMaxWait(shutdownMaxWait)
             .build()
         scheduler.start()
     }
